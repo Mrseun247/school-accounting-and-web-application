@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>School Accounting System</title>
+<style>
+body { font-family: Arial, sans-serif; margin:0; padding:20px; background:#f4f4f4; }
+.container { max-width:1200px; margin:0 auto; background:white; padding:20px; border-radius:8px; box-shadow:0 0 10px rgba(0,0,0,0.1);}
+h1 { text-align:center; color:#333;}
+.tabs { display:flex; border-bottom:2px solid #ddd; background:#f0f0f0; border-radius:4px 4px 0 0; flex-wrap:wrap;}
+.tab { padding:12px 20px; cursor:pointer; background:#e9ecef; border:none; margin-right:5px; font-weight:500; color:#555; border-radius:4px 4px 0 0; transition:all 0.3s ease;}
+.tab:hover { background:#d9d9d9; color:#333;}
+.tab.active { background:#007bff; color:white; border-bottom:3px solid #0056b3;}
+.tab-content { display:none; padding:20px 0; }
+.tab-content.active { display:block;}
+form { margin-bottom:20px;}
+.form-group { margin-bottom:15px;}
+label { display:block; margin-bottom:5px;}
+input, select { width:100%; padding:10px; border:1px solid #ddd; border-radius:4px;}
+button { padding:10px 15px; background:#007bff; color:white; border:none; border-radius:4px; cursor:pointer;}
+button:hover { background:#0056b3;}
+table { width:100%; border-collapse:collapse; margin-top:20px;}
+th, td { padding:10px; border:1px solid #ddd; text-align:left;}
+th { background:#f9f9f9;}
+.error { color:red;}
+.success { color:green;}
+.fee-checkbox-group { margin-bottom:12px; padding:12px; background:#f8f9fa; border-left:4px solid #007bff; border-radius:4px;}
+.fee-checkbox-group label { margin:0; display:flex; align-items:center; cursor:pointer; font-weight:500; color:#333;}
+.fee-checkbox-group input[type="checkbox"] { margin-right:12px; width:18px; height:18px; accent-color:#007bff;}
+.fee-checkbox-group .fee-amount, .fee-balance { margin-left:auto; font-weight:bold; color:#007bff; padding-left:20px;}
+#load-student-fees { padding:10px 20px; margin-left:10px; margin-top:-2px; background:#28a745; color:white; border:none; border-radius:4px; cursor:pointer; font-weight:500;}
+#load-student-fees:hover { background:#218838;}
+.student-id-group { display:flex; gap:10px; align-items:flex-end; margin-bottom:20px;}
+.student-id-group .form-group { flex:1; margin-bottom:0;}
+.add-fee-container { margin-top:20px; padding:10px; border:1px solid #ddd; border-radius:6px; background:#f9f9f9;}
+.add-fee-container h4 { margin-top:0; }
+.print-btn { margin-top:15px; background:#17a2b8; }
+.print-btn:hover { background:#117a8b; }
+
+/* Dropdown Menu */
+.tabs .dropdown {
+    position: relative;
+    display: inline-block;
+}
+.tabs .dropdown .dropbtn {
+    /* inherits from .tab */
+}
+.tabs .dropdown .dropdown-content {
+    display: none;
+    position: absolute;
+    background-color: white;
+    min-width: 200px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    z-index: 100;
+    border: 1px solid #ddd;
+    border-radius: 0 0 4px 4px;
+}
+.tabs .dropdown:hover .dropdown-content {
+    display: block;
+}
+.tabs .dropdown .dropdown-content .tab {
+    display: block;
+    width: 100%;
+    text-align: left;
+    margin: 0;
+    border-radius: 0;
+    border: none;
+    background: white;
+    color: #333;
+}
+.tabs .dropdown .dropdown-content .tab:hover {
+    background-color: #f0f0f0;
+}
+.tabs .dropdown .dropdown-content .tab.active, 
+.tabs .dropdown .dropbtn.active {
+    background: #007bff;
+    color: white;
+}
+
+/* Responsive Styles */
+.table-wrapper { overflow-x: auto; margin-top: 20px; }
+@media (max-width: 768px) {
+    body { padding: 10px; -webkit-text-size-adjust: 100%; }
+    .container { padding: 15px; }
+    .tabs { flex-direction: column; }
+    .tab { margin-right: 0; margin-bottom: 2px; text-align: center; }
+    #logout-btn { margin-left: 0 !important; margin-top: 5px; }
+    .student-id-group { flex-direction: column; align-items: stretch; gap: 0; }
+    #load-student-fees { margin-left: 0; margin-top: 10px; }
+    input, select, button { font-size: 16px; }
+    h1 { font-size: 1.8em; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN / SIGNUP -->
+<div class="container" id="auth-section">
+    <h1>School Accounting System - Admin Login</h1>
+    <form id="login-form">
+        <div class="form-group">
+            <label>Email</label>
+            <input type="email" id="login-email" required>
+        </div>
+        <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="login-password" required>
+        </div>
+        <button type="submit">Login</button>
+        <button type="button" id="signup-btn">Sign Up</button>
+        <div id="login-message"></div>
+    </form>
+</div>
+
+<!-- MAIN APP -->
+<div class="container" id="app-section" style="display:none;">
+    <h1>School Accounting System</h1>
+    <div class="tabs">
+        <button class="tab active" data-tab="register-student">Register Student</button>
+        <button class="tab" data-tab="register-fee">Register Fee</button>
+        <button class="tab" data-tab="record-payment">Record Payment</button>
+        <div class="dropdown">
+            <button class="tab dropbtn">Reports</button>
+            <div class="dropdown-content">
+                <button class="tab" data-tab="search-student">Search Student</button>
+                <button class="tab" data-tab="generate-report">Generate Report</button>
+            </div>
+        </div>
+        <button class="tab" id="logout-btn" style="margin-left:auto; background:#dc3545;">Logout</button>
+    </div>
+
+    <!-- REGISTER STUDENT -->
+    <div id="register-student" class="tab-content active">
+        <h2>Register Student</h2>
+        <form id="student-form">
+            <div class="form-group"><label>Name</label><input type="text" id="student-name" required></div>
+            <div class="form-group"><label>Class</label>
+                <select id="student-class" required>
+                    <option value="">-- Select Class --</option>
+                    <option value="JSS1">JSS1</option>
+                    <option value="JSS2">JSS2</option>
+                    <option value="JSS3">JSS3</option>
+                    <option value="SSS1">SSS1</option>
+                    <option value="SSS2">SSS2</option>
+                    <option value="SSS3">SSS3</option>
+                </select>
+            </div>
+            <div class="form-group"><label>Gender</label>
+                <select id="student-gender" required>
+                    <option value="">-- Select Gender --</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                </select>
+            </div>
+            <div class="form-group"><label>Parent/Guardian Name</label><input type="text" id="student-parent" required></div>
+            <button type="submit">Register Student</button>
+            <div id="student-message"></div>
+        </form>
+    </div>
+
+    <!-- REGISTER FEE -->
+    <div id="register-fee" class="tab-content">
+        <h2>Register Fee</h2>
+        <form id="fee-form">
+            <div class="form-group"><label>Term</label><input type="text" id="fee-term" placeholder="e.g., Term 1 2024" required></div>
+            <div class="form-group"><label>Class</label>
+                <select id="fee-class" required>
+                    <option value="">-- Select Class --</option>
+                    <option value="JSS1">JSS1</option>
+                    <option value="JSS2">JSS2</option>
+                    <option value="JSS3">JSS3</option>
+                    <option value="SSS1">SSS1</option>
+                    <option value="SSS2">SSS2</option>
+                    <option value="SSS3">SSS3</option>
+                </select>
+            </div>
+            <h3>Fee Breakdown</h3>
+            <div id="fee-items">
+                <div class="form-group"><label>Tuition</label><input type="number" class="fee-input" data-fee-name="Tuition" value="0"></div>
+                <div class="form-group"><label>Uniform</label><input type="number" class="fee-input" data-fee-name="Uniform" value="0"></div>
+                <div class="form-group"><label>Exam</label><input type="number" class="fee-input" data-fee-name="Exam" value="0"></div>
+                <div class="form-group"><label>Club</label><input type="number" class="fee-input" data-fee-name="Club" value="0"></div>
+            </div>
+            <div class="form-group"><label>Total Amount</label><input type="number" id="fee-total" value="0" readonly></div>
+            <button type="submit">Register Fee</button>
+            <div id="fee-message"></div>
+        </form>
+
+        <!-- Add New Fee -->
+        <div class="add-fee-container">
+            <h4>Add / Edit Fee Type</h4>
+            <div class="form-group"><label>Fee Name</label><input type="text" id="new-fee-name"></div>
+            <div class="form-group"><label>Default Amount</label><input type="number" id="new-fee-amount" value="0"></div>
+            <button type="button" id="add-fee-btn">Add / Edit Fee</button>
+        </div>
+    </div>
+
+    <!-- RECORD PAYMENT -->
+    <div id="record-payment" class="tab-content">
+        <h2>Record Payment</h2>
+        <form id="payment-form">
+            <div class="student-id-group">
+                <div class="form-group"><label>Student ID</label><input type="text" id="payment-student-id" placeholder="Enter student ID" required></div>
+                <button type="button" id="load-student-fees">Load Fees</button>
+            </div>
+            <div id="student-info" style="display:none; padding:10px; border-left:4px solid #17a2b8; background:#e8f4f8; margin-bottom:20px;">
+                <p><strong>Student:</strong> <span id="student-name-display"></span></p>
+                <p><strong>Class:</strong> <span id="student-class-display"></span></p>
+            </div>
+            <div id="fees-section" style="display:none;">
+                <h3>Select Fees to Pay</h3>
+                <div id="payment-fee-list"></div>
+                <div class="form-group"><label>Total Paid</label><input type="number" id="payment-amount" value="0" readonly></div>
+                <div class="form-group"><label>Balance</label><input type="number" id="payment-balance" value="0" readonly></div>
+            </div>
+            <div class="form-group"><label>Payment Date</label><input type="date" id="payment-date" required></div>
+            <button type="submit" id="submit-payment" style="display:none;">Record Payment</button>
+            <button type="button" class="print-btn" id="print-payment-btn" style="display:none;">Print Receipt</button>
+            <div id="payment-message"></div>
+        </form>
+    </div>
+
+    <!-- SEARCH STUDENT -->
+    <div id="search-student" class="tab-content">
+        <h2>Search Student</h2>
+        <form id="search-form">
+            <div class="form-group"><label>Search by Name or ID</label><input type="text" id="search-query" required></div>
+            <button type="submit">Search</button>
+        </form>
+        <div class="table-wrapper"><table id="search-results"><thead><tr><th>ID</th><th>Name</th><th>Class</th><th>Parent/Guardian Name</th></tr></thead><tbody></tbody></table></div>
+    </div>
+
+    <!-- GENERATE REPORT -->
+    <div id="generate-report" class="tab-content">
+        <h2>Generate Report</h2>
+        <form id="report-form">
+            <div class="form-group"><label>Term</label><input type="text" id="report-term" required></div>
+            <button type="submit">Generate Report</button>
+            <button type="button" class="print-btn" id="print-report-btn">Print Report</button>
+        </form>
+        <div class="table-wrapper"><table id="report-results"><thead><tr><th>ID</th><th>Name</th><th>Class</th><th>Amount Paid</th><th>Balance</th></tr></thead><tbody></tbody></table></div>
+    </div>
+</div>
+
+<script>
+// Replace with your Apps Script URL
+const scriptURL = 'https://script.google.com/macros/s/AKfycbwaGUNjyLGBZevvw2gxR946fJ3ZYrUciaAEKiL7WI9CDFRMYOvYl2QUo0M2E-Tr7mee_Q/exec';
+
+// TAB SWITCHING
+document.querySelectorAll('.tab').forEach(tab => {
+    const tabName = tab.dataset.tab;
+    if (!tabName) return; // This will ignore the main "Reports" dropdown button
+
+    tab.addEventListener('click', (e) => {
+        e.preventDefault();
+        
+        // Deactivate all tab buttons and content panels
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+        // Activate the clicked tab button and its corresponding content panel
+        tab.classList.add('active');
+        document.getElementById(tabName).classList.add('active');
+
+        // If the clicked tab is inside a dropdown, also give the main dropdown button the active style
+        const dropdown = tab.closest('.dropdown');
+        if (dropdown) {
+            dropdown.querySelector('.dropbtn').classList.add('active');
+        }
+    });
+});
+
+// LOGOUT
+document.getElementById('logout-btn').addEventListener('click', ()=>{
+    localStorage.removeItem('admin');
+    location.reload();
+});
+
+// JSONP HELPER
+function makeJsonpRequest(params, callback){
+    const cbName='jsonp_'+Date.now();
+    window[cbName]=function(data){ callback(data); delete window[cbName]; };
+    const url=new URL(scriptURL);
+    Object.keys(params).forEach(k=>url.searchParams.append(k, params[k]));
+    url.searchParams.append('callback', cbName);
+    const script=document.createElement('script'); script.src=url; document.head.appendChild(script);
+}
+
+// LOGIN
+document.getElementById('login-form').addEventListener('submit', e=>{
+    e.preventDefault();
+    const email=document.getElementById('login-email').value;
+    const password=document.getElementById('login-password').value;
+    const msg=document.getElementById('login-message');
+    makeJsonpRequest({action:'loginAdmin',email,password}, res=>{
+        if(res.success){ localStorage.admin=email; showApp();}
+        else{ msg.className='error'; msg.textContent=res.message||'Login failed'; }
+    });
+});
+
+// SIGNUP
+document.getElementById('signup-btn').addEventListener('click', ()=>{
+    const email=document.getElementById('login-email').value;
+    const password=document.getElementById('login-password').value;
+    const msg=document.getElementById('login-message');
+    makeJsonpRequest({action:'signupAdmin',email,password}, res=>{
+        msg.className=res.success?'success':'error';
+        msg.textContent=res.message|| (res.success?'Account created':'Signup failed');
+    });
+});
+
+// SHOW APP
+function showApp(){
+    document.getElementById('auth-section').style.display='none';
+    document.getElementById('app-section').style.display='block';
+}
+
+// AUTO LOGIN
+if(localStorage.admin) showApp();
+
+// STUDENT REGISTRATION
+document.getElementById('student-form').addEventListener('submit', e=>{
+    e.preventDefault();
+    const name=document.getElementById('student-name').value;
+    const cls=document.getElementById('student-class').value;
+    const gender=document.getElementById('student-gender').value;
+    const parent=document.getElementById('student-parent').value;
+    const msg=document.getElementById('student-message');
+    makeJsonpRequest({action:'addStudent',name,class:cls,gender,parentName:parent}, res=>{
+        if(res.success){ msg.className='success'; msg.textContent='Student ID: '+res.studentID; e.target.reset();}
+        else{ msg.className='error'; msg.textContent=res.message||'Error registering student';}
+    });
+});
+
+// FEE TOTAL CALC
+function calculateTotal(){
+    let total=0;
+    document.querySelectorAll('.fee-input').forEach(input=>{ total+=parseFloat(input.value)||0; });
+    document.getElementById('fee-total').value=total;
+}
+document.querySelectorAll('.fee-input').forEach(input=>input.addEventListener('input', calculateTotal));
+
+// FEE REGISTRATION
+document.getElementById('fee-form').addEventListener('submit', e=>{
+    e.preventDefault();
+    const data={ action:'addFee', term:document.getElementById('fee-term').value, class:document.getElementById('fee-class').value };
+    document.querySelectorAll('.fee-input').forEach(input=>{
+        data[input.dataset.feeName]=input.value;
+    });
+    data.total=document.getElementById('fee-total').value;
+    const msg=document.getElementById('fee-message');
+    makeJsonpRequest(data,res=>{
+        if(res.success){ msg.className='success'; msg.textContent='Fee registered successfully'; e.target.reset(); calculateTotal();}
+        else{ msg.className='error'; msg.textContent=res.message || 'Error registering fee';}
+    });
+});
+
+// ADD / EDIT FEE TYPE
+document.getElementById('add-fee-btn').addEventListener('click', ()=>{
+    const name=document.getElementById('new-fee-name').value.trim();
+    const amount=parseFloat(document.getElementById('new-fee-amount').value)||0;
+    if(!name){alert('Enter fee name'); return;}
+    const existing=document.querySelector(`.fee-input[data-fee-name="${name}"]`);
+    if(existing){ existing.value=amount; } 
+    else {
+        const div=document.createElement('div'); div.className='form-group';
+        div.innerHTML=`<label>${name}</label><input type="number" class="fee-input" data-fee-name="${name}" value="${amount}">`;
+        document.getElementById('fee-items').appendChild(div);
+        div.querySelector('input').addEventListener('input', calculateTotal);
+    }
+    calculateTotal();
+    document.getElementById('new-fee-name').value=''; 
+    document.getElementById('new-fee-amount').value='0';
+});
+
+// RECORD PAYMENT
+let currentStudentFees={};
+document.getElementById('load-student-fees').addEventListener('click', ()=>{
+    const studentID=document.getElementById('payment-student-id').value;
+    if(!studentID){document.getElementById('payment-message').className='error';document.getElementById('payment-message').textContent='Enter ID'; return;}
+    makeJsonpRequest({action:'getStudentFees',studentID}, res=>{
+        const msg=document.getElementById('payment-message');
+        if(res.success && res.student){
+            currentStudentFees=res.fees||{};
+            document.getElementById('student-name-display').textContent=res.student.name;
+            document.getElementById('student-class-display').textContent=res.student.class;
+            document.getElementById('student-info').style.display='block';
+            document.getElementById('fees-section').style.display='block';
+            document.getElementById('submit-payment').style.display='block';
+            document.getElementById('print-payment-btn').style.display='inline-block';
+
+            const feeListDiv=document.getElementById('payment-fee-list');
+            feeListDiv.innerHTML='';
+            Object.keys(currentStudentFees).forEach(fee=>{
+                const val=currentStudentFees[fee];
+                const div=document.createElement('div');
+                div.className='fee-checkbox-group';
+                div.innerHTML=`<label><input type="checkbox" name="fee-item" value="${fee}" data-amount="${val}"> ${fee}<span class="fee-amount">${val}</span></label>`;
+                feeListDiv.appendChild(div);
+            });
+            document.querySelectorAll('input[name="fee-item"]').forEach(i=>i.addEventListener('change', calculatePaymentAmount));
+            calculatePaymentAmount();
+            msg.className='success';
+            msg.textContent='Fees loaded';
+        } else {
+            msg.className='error';
+            msg.textContent='Student not found';
+            document.getElementById('student-info').style.display='none';
+            document.getElementById('fees-section').style.display='none';
+            document.getElementById('submit-payment').style.display='none';
+            document.getElementById('print-payment-btn').style.display='none';
+        }
+    });
+});
+
+function calculatePaymentAmount(){
+    let totalPaid=0; let totalFee=0;
+    document.querySelectorAll('input[name="fee-item"]:checked').forEach(i=>{ totalPaid+=parseFloat(i.dataset.amount)||0; });
+    document.querySelectorAll('input[name="fee-item"]').forEach(i=>{ totalFee+=parseFloat(i.dataset.amount)||0; });
+    document.getElementById('payment-amount').value=totalPaid;
+    document.getElementById('payment-balance').value=totalFee-totalPaid;
+}
+
+document.getElementById('payment-form').addEventListener('submit', e=>{
+    e.preventDefault();
+    const studentID=document.getElementById('payment-student-id').value;
+    const amountPaid=document.getElementById('payment-amount').value;
+    const date=document.getElementById('payment-date').value;
+    const selectedFees=[];
+    document.querySelectorAll('input[name="fee-item"]:checked').forEach(i=>selectedFees.push(i.value));
+    if(amountPaid=='0'){document.getElementById('payment-message').className='error';document.getElementById('payment-message').textContent='Select fees'; return;}
+    makeJsonpRequest({action:'addPayment',studentID,feeItems:selectedFees.join(','),amountPaid,date}, res=>{
+        const msg=document.getElementById('payment-message');
+        if(res.success){ 
+            msg.className='success'; 
+            msg.textContent='Payment recorded'; 
+            e.target.reset(); 
+            document.getElementById('student-info').style.display='none'; 
+            document.getElementById('fees-section').style.display='none'; 
+            document.getElementById('submit-payment').style.display='none'; 
+            document.getElementById('print-payment-btn').style.display='none';
+        } else { msg.className='error'; msg.textContent=res.message||'Error';}
+    });
+});
+
+// PRINT PAYMENT RECEIPT
+document.getElementById('print-payment-btn').addEventListener('click', ()=>{
+    const studentName=document.getElementById('student-name-display').textContent;
+    const studentClass=document.getElementById('student-class-display').textContent;
+    const amountPaid=document.getElementById('payment-amount').value;
+    const balance=document.getElementById('payment-balance').value;
+    const date=document.getElementById('payment-date').value;
+    let printContent=`<h2>Payment Receipt</h2>
+        <p><strong>Student:</strong> ${studentName}</p>
+        <p><strong>Class:</strong> ${studentClass}</p>
+        <p><strong>Amount Paid:</strong> ${amountPaid}</p>
+        <p><strong>Balance:</strong> ${balance}</p>
+        <p><strong>Date:</strong> ${date}</p>`;
+    const printWindow=window.open('','', 'height=500,width=400');
+    printWindow.document.write(printContent);
+    printWindow.document.write('<script>window.print();window.close();<\/script>');
+});
+
+// SEARCH STUDENT
+document.getElementById('search-form').addEventListener('submit', e=>{
+    e.preventDefault();
+    const query=document.getElementById('search-query').value;
+    const tbody=document.querySelector('#search-results tbody'); tbody.innerHTML='<tr><td colspan="4">Loading...</td></tr>';
+    makeJsonpRequest({action:'searchStudent',query}, res=>{
+        tbody.innerHTML='';
+        if(res.success && res.students && res.students.length>0){
+            res.students.forEach(s=>{
+                // Defensive check: handle both object (new) and array (old) formats from the backend
+                const id = s.id || s[0];
+                const name = s.name || s[1];
+                const studentClass = s.class || s[2];
+                const parentName = s.parentName || s[4];
+                tbody.innerHTML+=`<tr><td>${id||''}</td><td>${name||''}</td><td>${studentClass||''}</td><td>${parentName||''}</td></tr>`;
+            });
+        } else {
+            tbody.innerHTML='<tr><td colspan="4" class="error">No results</td></tr>';
+        }
+    });
+});
+
+// GENERATE REPORT
+document.getElementById('report-form').addEventListener('submit', e=>{
+    e.preventDefault();
+    const term=document.getElementById('report-term').value;
+    const tbody=document.querySelector('#report-results tbody'); tbody.innerHTML='<tr><td colspan="5">Loading...</td></tr>';
+    makeJsonpRequest({action:'getReport',term}, res=>{
+        tbody.innerHTML='';
+        if(res.success && res.payments && res.payments.length>0){ res.payments.forEach(p=>{
+            const balance = p.totalFee - p.amountPaid;
+            tbody.innerHTML+=`<tr><td>${p.studentID}</td><td>${p.name}</td><td>${p.class}</td><td>${p.amountPaid}</td><td>${balance}</td></tr>`;
+        }); } else { tbody.innerHTML='<tr><td colspan="5" class="error">No data</td></tr>'; }
+    });
+});
+
+// PRINT REPORT
+document.getElementById('print-report-btn').addEventListener('click', ()=>{
+    const table=document.getElementById('report-results').outerHTML;
+    const printWindow=window.open('','', 'height=600,width=800');
+    printWindow.document.write('<h2>School Report</h2>'+table);
+    printWindow.document.write('<script>window.print();window.close();<\/script>');
+});
+</script>
+
+<div style="text-align: center; padding: 20px 0 0; font-style: italic; color: #888;">
+    Powered by BerachahGlobalConcept
+</div>
+
+</body>
+</html>
